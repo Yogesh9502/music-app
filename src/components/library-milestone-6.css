@@ -1,0 +1,197 @@
+/* Milestone 6: custom playlists and listening activity */
+.m6-playlists-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.m6-create-playlist,
+.m6-playlist-target {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+
+.m6-create-playlist input,
+.m6-playlist-target select {
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 11px;
+}
+
+.m6-create-playlist input {
+    flex: 1;
+}
+
+.m6-playlist-target {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: rgba(18, 23, 34, .55);
+}
+
+.m6-playlist-target label {
+    color: var(--text-dim);
+    font-size: 10px;
+}
+
+.m6-playlist-target select {
+    flex: 1;
+}
+
+.m6-playlist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    gap: 10px;
+}
+
+.m6-playlist-card {
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: rgba(18, 23, 34, .72);
+}
+
+.m6-playlist-card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 11px;
+}
+
+.m6-playlist-icon {
+    display: grid;
+    place-items: center;
+    width: 39px;
+    height: 39px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(154, 123, 255, .2);
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent-bright);
+    font-size: 19px;
+}
+
+.m6-playlist-card-meta {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.m6-playlist-card-meta strong {
+    overflow: hidden;
+    color: var(--text);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.m6-playlist-card-meta span,
+.m6-playlist-hint {
+    color: var(--text-dim);
+    font-size: 10px;
+}
+
+.m6-playlist-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.m6-playlist-actions button {
+    min-height: 30px;
+    padding: 0 9px;
+    font-size: 10px;
+}
+
+.m6-playlist-actions .del-btn {
+    width: 30px;
+    padding: 0;
+}
+
+.m6-playlist-track-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 220px;
+    overflow: auto;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+}
+
+.m6-playlist-track {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 5px 3px;
+}
+
+.m6-track-name {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.m6-track-name strong,
+.m6-track-name span {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.m6-track-name strong {
+    color: var(--text);
+    font-size: 10px;
+}
+
+.m6-track-name span {
+    color: var(--text-dim);
+    font-size: 9px;
+}
+
+.m6-playlist-hint {
+    margin: 0;
+}
+
+@media (max-width: 520px) {
+    .m6-create-playlist {
+        align-items: stretch;
+    }
+
+    .m6-create-playlist input {
+        flex-basis: 100%;
+    }
+
+    .m6-playlist-target {
+        align-items: stretch;
+    }
+
+    .m6-playlist-target label {
+        flex-basis: 100%;
+    }
+
+    .m6-playlist-target select {
+        flex-basis: 100%;
+    }
+}

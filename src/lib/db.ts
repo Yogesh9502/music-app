@@ -9,6 +9,10 @@ export interface Track {
   duration: number;
   thumbnail?: string;
   downloadedAt: number;
+  /** Optional fields preserve compatibility with tracks saved by earlier releases. */
+  isFavorite?: boolean;
+  playCount?: number;
+  lastPlayedAt?: number;
 }
 
 export type StoredDownloadStatus = 'pending' | 'downloading' | 'paused' | 'done' | 'error';
@@ -36,6 +40,7 @@ export interface SavedPlaylistTrackStatus {
   message?: string;
 }
 
+/** Spotify-imported playlist record. Kept separate from user-created playlists. */
 export interface SavedPlaylist {
   id: string;
   url: string;
@@ -43,6 +48,14 @@ export interface SavedPlaylist {
   tracks: Array<{ title: string; artist: string }>;
   statuses: Record<string, SavedPlaylistTrackStatus>;
   savedAt: number;
+}
+
+export interface CustomPlaylist {
+  id: string;
+  name: string;
+  trackIds: string[];
+  createdAt: number;
+  updatedAt: number;
 }
 
 interface MusicDB extends DBSchema {
@@ -61,13 +74,18 @@ interface MusicDB extends DBSchema {
     value: SavedPlaylist;
     indexes: { 'by-saved-at': number };
   };
+  customPlaylists: {
+    key: string;
+    value: CustomPlaylist;
+    indexes: { 'by-updated-at': number };
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<MusicDB>> | null = null;
 
 export function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<MusicDB>('offline-music', 2, {
+    dbPromise = openDB<MusicDB>('offline-music', 3, {
       upgrade(db, oldVersion, _newVersion, transaction) {
         if (oldVersion < 1) {
           const tracks = db.createObjectStore('tracks', { keyPath: 'id' });
@@ -81,16 +99,24 @@ export function getDB() {
           const playlists = db.createObjectStore('playlists', { keyPath: 'id' });
           playlists.createIndex('by-saved-at', 'savedAt');
         }
+        if (oldVersion < 3) {
+          const customPlaylists = db.createObjectStore('customPlaylists', { keyPath: 'id' });
+          customPlaylists.createIndex('by-updated-at', 'updatedAt');
+        }
       },
     });
   }
   return dbPromise;
 }
 
+function notifyLibraryUpdated() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('offline-music-library-updated'));
+}
+
 export async function addTrack(track: Track) {
   const db = await getDB();
   await db.put('tracks', track);
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('offline-music-library-updated'));
+  notifyLibraryUpdated();
 }
 
 export async function getAllTracks(): Promise<Track[]> {
@@ -103,10 +129,33 @@ export async function getTrackBySourceId(sourceId: string): Promise<Track | unde
   return db.getFromIndex('tracks', 'by-source-id', sourceId);
 }
 
+export async function markTrackPlayed(id: string) {
+  const db = await getDB();
+  const track = await db.get('tracks', id);
+  if (!track) return;
+  await db.put('tracks', {
+    ...track,
+    playCount: (track.playCount ?? 0) + 1,
+    lastPlayedAt: Date.now(),
+  });
+  notifyLibraryUpdated();
+}
+
 export async function deleteTrack(id: string) {
   const db = await getDB();
-  await db.delete('tracks', id);
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('offline-music-library-updated'));
+  const tx = db.transaction(['tracks', 'customPlaylists'], 'readwrite');
+  await tx.objectStore('tracks').delete(id);
+  const playlists = await tx.objectStore('customPlaylists').getAll();
+  for (const playlist of playlists) {
+    if (!playlist.trackIds.includes(id)) continue;
+    await tx.objectStore('customPlaylists').put({
+      ...playlist,
+      trackIds: playlist.trackIds.filter(trackId => trackId !== id),
+      updatedAt: Date.now(),
+    });
+  }
+  await tx.done;
+  notifyLibraryUpdated();
 }
 
 export async function saveDownload(download: StoredDownload) {
@@ -137,4 +186,46 @@ export async function getAllPlaylists(): Promise<SavedPlaylist[]> {
 export async function deletePlaylist(id: string) {
   const db = await getDB();
   await db.delete('playlists', id);
+}
+
+export async function saveCustomPlaylist(playlist: CustomPlaylist) {
+  const db = await getDB();
+  await db.put('customPlaylists', playlist);
+  notifyLibraryUpdated();
+}
+
+export async function getAllCustomPlaylists(): Promise<CustomPlaylist[]> {
+  const db = await getDB();
+  return (await db.getAll('customPlaylists')).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function deleteCustomPlaylist(id: string) {
+  const db = await getDB();
+  await db.delete('customPlaylists', id);
+  notifyLibraryUpdated();
+}
+
+export async function addTracksToCustomPlaylist(playlistId: string, trackIds: string[]) {
+  const db = await getDB();
+  const playlist = await db.get('customPlaylists', playlistId);
+  if (!playlist) throw new Error('This playlist no longer exists.');
+  const available = new Set((await db.getAll('tracks')).map(track => track.id));
+  const merged = [...playlist.trackIds];
+  for (const id of trackIds) {
+    if (available.has(id) && !merged.includes(id)) merged.push(id);
+  }
+  await db.put('customPlaylists', { ...playlist, trackIds: merged, updatedAt: Date.now() });
+  notifyLibraryUpdated();
+}
+
+export async function removeTrackFromCustomPlaylist(playlistId: string, trackId: string) {
+  const db = await getDB();
+  const playlist = await db.get('customPlaylists', playlistId);
+  if (!playlist) return;
+  await db.put('customPlaylists', {
+    ...playlist,
+    trackIds: playlist.trackIds.filter(id => id !== trackId),
+    updatedAt: Date.now(),
+  });
+  notifyLibraryUpdated();
 }

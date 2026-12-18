@@ -5,7 +5,7 @@ import { DownloadsPage } from './components/DownloadsPage';
 import { SpotifyImport } from './components/SpotifyImport';
 import { PlayerBar } from './components/PlayerBar';
 import type { Track } from './lib/db';
-import { getAllTracks } from './lib/db';
+import { getAllTracks, markTrackPlayed } from './lib/db';
 import { loadAudioURL } from './lib/storage';
 import { checkServer, getErrorMessage, type SearchState } from './lib/api';
 import { initializeDownloads, useDownloads } from './lib/downloads';
@@ -126,6 +126,7 @@ export default function App() {
   async function startTrack(track: Track, addToQueue = true) {
     try {
       const url = await loadAudioURL(track.id);
+      void markTrackPlayed(track.id).catch(() => undefined);
       setPlayError(null);
       if (addToQueue) {
         setQueue(existing => existing.some(item => item.id === track.id) ? existing : [...existing, track]);
@@ -205,7 +206,7 @@ export default function App() {
       <main className="app-main">
         <div className="page-heading"><div><div className="eyebrow">{copy.eyebrow}</div><h1>{copy.title}</h1><p>{copy.description}</p></div><div className="heading-orbit" aria-hidden="true"><span>♫</span></div></div>
         {playError && <div className="error" role="alert">{playError}</div>}
-        <section className={`tab-panel ${tab === 'library' ? 'is-active' : ''}`} hidden={tab !== 'library'} aria-hidden={tab !== 'library'}><LibraryPage onPlay={track => void startTrack(track)} onQueue={addToQueue} /></section>
+        <section className={`tab-panel ${tab === 'library' ? 'is-active' : ''}`} hidden={tab !== 'library'} aria-hidden={tab !== 'library'}><LibraryPage onPlay={track => void startTrack(track)} onQueue={addToQueue} onPlayPlaylist={tracks => { if (!tracks.length) return; setQueue(tracks); void startTrack(tracks[0], false);}} /></section>
         <section className={`tab-panel ${tab === 'search' ? 'is-active' : ''}`} hidden={tab !== 'search'} aria-hidden={tab !== 'search'}><SearchPage state={search} setState={setSearch} /></section>
         <section className={`tab-panel ${tab === 'spotify' ? 'is-active' : ''}`} hidden={tab !== 'spotify'} aria-hidden={tab !== 'spotify'}><SpotifyImport /></section>
         <section className={`tab-panel ${tab === 'downloads' ? 'is-active' : ''}`} hidden={tab !== 'downloads'} aria-hidden={tab !== 'downloads'}><DownloadsPage /></section>
