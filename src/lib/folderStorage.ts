@@ -152,9 +152,11 @@ async function extensionFor(blob: Blob): Promise<string> {
 
   // OGG / Opus container signature.
   if (bytes.length >= 4 && ascii(0, 4) === 'OggS') {
-    return ascii(0, bytes.length).includes('OpusHead')
-      ? 'opus'
-      : 'ogg';
+    const hasOpusHead = new TextDecoder('ascii')
+      .decode(bytes)
+      .includes('OpusHead');
+
+    return hasOpusHead ? 'opus' : 'ogg';
   }
 
   // MP3 with ID3 metadata.
