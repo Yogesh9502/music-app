@@ -3,6 +3,7 @@ import { SearchPage } from './components/SearchPage';
 import { LibraryPage } from './components/LibraryPage';
 import { DownloadsPage } from './components/DownloadsPage';
 import { SpotifyImport } from './components/SpotifyImport';
+import { SettingsPage } from './components/SettingsPage';
 import { PlayerBar } from './components/PlayerBar';
 import type { Track } from './lib/db';
 import { getAllTracks, markTrackPlayed } from './lib/db';
@@ -11,7 +12,7 @@ import { checkServer, getErrorMessage, type SearchState } from './lib/api';
 import { initializeDownloads, useDownloads } from './lib/downloads';
 import './styles.css';
 
-type Tab = 'library' | 'search' | 'spotify' | 'downloads';
+type Tab = 'library' | 'search' | 'spotify' | 'downloads' | 'settings';
 type RepeatMode = 'off' | 'one' | 'all';
 interface SavedPlayerState {
   queueIds: string[];
@@ -27,6 +28,7 @@ const pageCopy: Record<Tab, { eyebrow: string; title: string; description: strin
   search: { eyebrow: 'DISCOVER MUSIC', title: 'Find your next track', description: 'Search YouTube and add music to your offline collection.' },
   spotify: { eyebrow: 'PLAYLIST IMPORT', title: 'Bring your playlists', description: 'Paste a Spotify playlist and queue its tracks for download.' },
   downloads: { eyebrow: 'DOWNLOAD MANAGER', title: 'Your downloads', description: 'Track progress, retry failed items, and manage your queue.' },
+  settings: { eyebrow: 'DEVICE STORAGE', title: 'Storage & folders', description: 'Choose where your exported music and playlist folders are organized.' },
 };
 
 function readPlayerState(): SavedPlayerState | null {
@@ -84,8 +86,8 @@ export default function App() {
         const restoredCurrent = saved?.currentId ? byId.get(saved.currentId) : undefined;
         if (restoredCurrent) {
           setCurrent(restoredCurrent);
-          const url = await loadAudioURL(restoredCurrent.id);
-          if (active) setAudioUrl(url);
+          // const url = await loadAudioURL(restoredCurrent.id);
+          // if (active) setAudioUrl(url);
         }
       } catch (error) {
         if (active) setPlayError(getErrorMessage(error, 'Could not restore the player.'));
@@ -193,6 +195,7 @@ export default function App() {
           <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')} aria-current={tab === 'search' ? 'page' : undefined}><span className="nav-icon">⌕</span><span>Discover</span></button>
           <button className={tab === 'spotify' ? 'active' : ''} onClick={() => setTab('spotify')} aria-current={tab === 'spotify' ? 'page' : undefined}><span className="nav-icon spotify-nav-icon">●</span><span>Spotify</span></button>
           <button className={tab === 'downloads' ? 'active' : ''} onClick={() => setTab('downloads')} aria-current={tab === 'downloads' ? 'page' : undefined}><span className="nav-icon">↓</span><span>Downloads</span>{activeCount > 0 && <span className="badge">{activeCount}</span>}</button>
+          <button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')} aria-current={tab === 'settings' ? 'page' : undefined}><span className="nav-icon">⚙</span><span>Settings</span></button>
         </nav>
         <div className={`server-status ${serverOnline ? 'online' : 'offline'}`} title={serverOnline ? 'Download server connected' : 'Download server offline'}><span className="server-dot" /><span>{serverOnline ? 'Server online' : 'Server offline'}</span></div>
       </header>
@@ -210,6 +213,7 @@ export default function App() {
         <section className={`tab-panel ${tab === 'search' ? 'is-active' : ''}`} hidden={tab !== 'search'} aria-hidden={tab !== 'search'}><SearchPage state={search} setState={setSearch} /></section>
         <section className={`tab-panel ${tab === 'spotify' ? 'is-active' : ''}`} hidden={tab !== 'spotify'} aria-hidden={tab !== 'spotify'}><SpotifyImport /></section>
         <section className={`tab-panel ${tab === 'downloads' ? 'is-active' : ''}`} hidden={tab !== 'downloads'} aria-hidden={tab !== 'downloads'}><DownloadsPage /></section>
+        <section className={`tab-panel ${tab === 'settings' ? 'is-active' : ''}`} hidden={tab !== 'settings'} aria-hidden={tab !== 'settings'}><SettingsPage /></section>
       </main>
 
       <PlayerBar
@@ -225,6 +229,9 @@ export default function App() {
         onEnded={() => void playNext(true)}
         onPlayQueue={track => void startTrack(track, false)}
         onRemoveQueue={removeFromQueue}
+        onResume={() => {
+          if (current) void startTrack(current, false);
+        }}
       />
     </div>
   );

@@ -12,7 +12,8 @@ import {
   type CustomPlaylist,
   type Track,
 } from '../lib/db';
-import { deleteAudio } from '../lib/storage';
+import { deleteAudio, getAudioBlob } from '../lib/storage';
+import { deletePlaylistFolder, getFolderStatus, removeMirroredLibraryTrack, syncPlaylistFolder } from '../lib/folderStorage';
 import '../library.css';
 import './library-milestone-6.css';
 
@@ -46,6 +47,45 @@ export function LibraryPage({
       setError(null);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Could not refresh your library.');
+    }
+  }
+
+  async function syncPlaylistToFolder(playlist: CustomPlaylist) {
+    const folderStatus = await getFolderStatus();
+    if (!folderStatus.selected || folderStatus.permission !== 'granted') return;
+    const allTracks = await getAllTracks();
+    const byId = new Map(allTracks.map(track => [track.id, track]));
+    const entries: Array<{ track: Track; blob: Blob }> = [];
+    for (const id of playlist.trackIds) {
+      const track = byId.get(id);
+      if (!track) continue;
+      try {
+        entries.push({ track, blob: await getAudioBlob(id) });
+      } catch {
+        // Missing app-managed audio is skipped; it is never fetched from the internet here.
+      }
+    }
+    await syncPlaylistFolder(playlist, entries);
+  }
+
+  async function syncPlaylistById(playlistId: string) {
+    const saved = await getAllCustomPlaylists();
+    const playlist = saved.find(item => item.id === playlistId);
+    if (playlist) await syncPlaylistToFolder(playlist);
+  }
+
+  async function syncAllPlaylistFolders() {
+    const saved = await getAllCustomPlaylists();
+    for (const playlist of saved) await syncPlaylistToFolder(playlist);
+  }
+
+  async function removePlaylistTrack(playlist: CustomPlaylist, track: Track) {
+    try {
+      await removeTrackFromCustomPlaylist(playlist.id, track.id);
+      await syncPlaylistById(playlist.id).catch(() => undefined);
+      await refresh();
+    } catch (removeError) {
+      setError(removeError instanceof Error ? removeError.message : 'Could not remove this playlist track.');
     }
   }
 
@@ -120,6 +160,7 @@ export function LibraryPage({
         updatedAt: now,
       };
       await saveCustomPlaylist(playlist);
+      await syncPlaylistToFolder(playlist).catch(() => undefined);
       setNewPlaylistName('');
       setTargetPlaylistId(playlist.id);
       setExpandedPlaylistId(playlist.id);
@@ -133,6 +174,7 @@ export function LibraryPage({
     if (!targetPlaylistId) return;
     try {
       await addTracksToCustomPlaylist(targetPlaylistId, visibleTracks.map(track => track.id));
+      await syncPlaylistById(targetPlaylistId).catch(() => undefined);
       await refresh();
     } catch (addError) {
       setError(addError instanceof Error ? addError.message : 'Could not add tracks to this playlist.');
@@ -147,7 +189,10 @@ export function LibraryPage({
       return;
     }
     try {
-      await saveCustomPlaylist({ ...playlist, name, updatedAt: Date.now() });
+      const updatedAt = new Date().getTime();
+      const updatedPlaylist = { ...playlist, name, updatedAt };
+      await saveCustomPlaylist(updatedPlaylist);
+      await syncPlaylistToFolder(updatedPlaylist).catch(() => undefined);
       await refresh();
     } catch (renameError) {
       setError(renameError instanceof Error ? renameError.message : 'Could not rename this playlist.');
@@ -158,6 +203,7 @@ export function LibraryPage({
     if (!window.confirm(`Delete the playlist “${playlist.name}”? Your downloaded songs will not be deleted.`)) return;
     try {
       await deleteCustomPlaylist(playlist.id);
+      await deletePlaylistFolder(playlist.id).catch(() => undefined);
       if (targetPlaylistId === playlist.id) setTargetPlaylistId('');
       if (expandedPlaylistId === playlist.id) setExpandedPlaylistId(null);
       await refresh();
@@ -170,6 +216,8 @@ export function LibraryPage({
     try {
       await deleteAudio(track.id).catch(() => undefined);
       await deleteTrack(track.id);
+      await removeMirroredLibraryTrack(track.id).catch(() => undefined);
+      await syncAllPlaylistFolders().catch(() => undefined);
       await refresh();
     } catch (removeError) {
       setError(removeError instanceof Error ? removeError.message : 'Could not remove this track.');
@@ -224,7 +272,7 @@ export function LibraryPage({
                         {playlistTracks.map(track => (
                           <div className="m6-playlist-track" key={track.id}>
                             <button type="button" className="m6-track-name" onClick={() => onPlay(track)}><strong>{track.title}</strong><span>{track.artist}</span></button>
-                            <button type="button" className="queue-remove" onClick={() => void removeTrackFromCustomPlaylist(playlist.id, track.id).then(refresh)} aria-label={`Remove ${track.title} from ${playlist.name}`}>✕</button>
+                            <button type="button" className="queue-remove" onClick={() => void removePlaylistTrack(playlist, track)} aria-label={`Remove ${track.title} from ${playlist.name}`}>✕</button>
                           </div>
                         ))}
                       </div>

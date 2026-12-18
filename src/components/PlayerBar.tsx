@@ -25,9 +25,10 @@ interface Props {
   onEnded: () => void;
   onPlayQueue: (track: Track) => void;
   onRemoveQueue: (id: string) => void;
+  onResume: () => void;
 }
 
-export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShuffle, onCycleRepeat, onNext, onPrevious, onEnded, onPlayQueue, onRemoveQueue }: Props) {
+export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShuffle, onCycleRepeat, onNext, onPrevious, onEnded, onPlayQueue, onRemoveQueue, onResume }: Props) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -83,8 +84,18 @@ export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShu
   function toggle() {
     const audio = audioRef.current;
     if (!audio) return;
-    if (audio.paused) audio.play().catch(() => setPlaying(false));
-    else audio.pause();
+
+    // Restore the selected track only after the user presses Play.
+    if (!audio.getAttribute('src') && track) {
+      onResume();
+      return;
+    }
+
+    if (audio.paused) {
+      audio.play().catch(() => setPlaying(false));
+    } else {
+      audio.pause();
+    }
   }
 
   function previous() {

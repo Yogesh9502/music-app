@@ -13,6 +13,12 @@ export async function saveAudio(id: string, blob: Blob) {
   await w.close();
 }
 
+export async function getAudioBlob(id: string): Promise<Blob> {
+  const dir = await root();
+  const fh = await dir.getFileHandle(`${id}.audio`);
+  return fh.getFile();
+}
+
 export async function loadAudioURL(id: string): Promise<string> {
   const dir = await root();
   const fh = await dir.getFileHandle(`${id}.audio`);

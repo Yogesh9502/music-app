@@ -10,6 +10,7 @@ import {
   type Track,
 } from './db';
 import { deleteAudio, saveAudio } from './storage';
+import { mirrorLibraryTrack } from './folderStorage';
 
 export type DownloadStatus = 'pending' | 'downloading' | 'paused' | 'done' | 'error';
 
@@ -242,6 +243,11 @@ async function processOne(id: string) {
 
       try {
         await addTrack(track);
+        void mirrorLibraryTrack(track, blob).catch(error => {
+          window.dispatchEvent(new CustomEvent('offline-wave-folder-sync-error', {
+            detail: error instanceof Error ? error.message : 'A downloaded song could not be copied to the selected folder.',
+          }));
+        });
       } catch (error) {
         await deleteAudio(trackId).catch(() => undefined);
         throw error;

@@ -1,0 +1,24 @@
+.m7-settings-page { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.m7-settings-card { padding: 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface, rgba(18,23,34,.72)); }
+.m7-card-heading { margin-bottom: 16px; }
+.m7-card-heading h2 { margin: 4px 0 6px; }
+.m7-card-heading p, .m7-platform-note p { color: var(--text-dim); font-size: 11px; line-height: 1.65; }
+.m7-storage-method, .m7-folder-status { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid var(--border); }
+.m7-method-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 11px; background: rgba(141,108,255,.12); color: #a995ff; font-size: 20px; }
+.m7-storage-method > div, .m7-folder-status > div { flex: 1; min-width: 0; }
+.m7-storage-method strong, .m7-folder-status strong, .m7-platform-note strong { color: var(--text); font-size: 12px; }
+.m7-storage-method p, .m7-folder-status p, .m7-folder-status small { display: block; margin-top: 3px; color: var(--text-dim); font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.m7-status-pill { flex: 0 0 auto; padding: 5px 8px; border: 1px solid var(--border); border-radius: 20px; color: var(--text-dim); font-size: 9px; font-weight: 750; }
+.m7-status-pill.is-ready { color: #62dca9; border-color: rgba(98,220,169,.25); background: rgba(98,220,169,.07); }
+.m7-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.m7-actions button, .m7-sync-button { min-height: 36px; }
+.m7-sync-button { margin-top: 9px; }
+.m7-info-note, .m7-progress, .m7-success, .m7-error { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 10px; line-height: 1.55; }
+.m7-info-note { color: var(--text-dim); background: rgba(255,255,255,.04); }
+.m7-progress { color: var(--text-dim); background: rgba(141,108,255,.08); }
+.m7-success { color: #62dca9; background: rgba(98,220,169,.08); }
+.m7-error { color: #fb8c9b; background: rgba(251,113,133,.08); }
+.m7-folder-tree { overflow-x: auto; margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: 11px; background: rgba(0,0,0,.16); color: var(--text); font: 10px/1.8 ui-monospace, Consolas, monospace; white-space: pre; }
+.m7-rules { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 0; padding-left: 18px; color: var(--text-dim); font-size: 10px; line-height: 1.6; }
+.m7-platform-note { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 560px) { .m7-settings-card { padding: 15px; } .m7-folder-status { align-items: flex-start; } .m7-folder-status .m7-status-pill { white-space: nowrap; } }
