@@ -10,6 +10,7 @@ import { getAllTracks, markTrackPlayed } from './lib/db';
 import { loadAudioURL } from './lib/storage';
 import { checkServer, getErrorMessage, type SearchState } from './lib/api';
 import { initializeDownloads, useDownloads } from './lib/downloads';
+import { AppIcon } from './components/AppIcon';
 import './styles.css';
 
 type Tab = 'library' | 'search' | 'spotify' | 'downloads' | 'settings';
@@ -184,32 +185,82 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true">♫</div>
+          <div className="brand-mark" aria-hidden="true">
+            <AppIcon name="brand" size={24} />
+          </div>
           <div className="brand-copy">
             <span className="brand-name">OFFLINE<span>WAVE</span></span>
             <span className="brand-caption">YOUR MUSIC. YOUR SPACE.</span>
           </div>
         </div>
+
         <nav className="main-nav" aria-label="Main navigation">
-          <button className={tab === 'library' ? 'active' : ''} onClick={() => setTab('library')} aria-current={tab === 'library' ? 'page' : undefined}><span className="nav-icon">▤</span><span>Library</span></button>
-          <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')} aria-current={tab === 'search' ? 'page' : undefined}><span className="nav-icon">⌕</span><span>Discover</span></button>
-          <button className={tab === 'spotify' ? 'active' : ''} onClick={() => setTab('spotify')} aria-current={tab === 'spotify' ? 'page' : undefined}><span className="nav-icon spotify-nav-icon">●</span><span>Spotify</span></button>
-          <button className={tab === 'downloads' ? 'active' : ''} onClick={() => setTab('downloads')} aria-current={tab === 'downloads' ? 'page' : undefined}><span className="nav-icon">↓</span><span>Downloads</span>{activeCount > 0 && <span className="badge">{activeCount}</span>}</button>
-          <button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')} aria-current={tab === 'settings' ? 'page' : undefined}><span className="nav-icon">⚙</span><span>Settings</span></button>
+          <button
+            className={tab === 'library' ? 'active' : ''}
+            onClick={() => setTab('library')}
+            aria-current={tab === 'library' ? 'page' : undefined}
+          >
+            <AppIcon name="library" size={16} className="nav-icon-svg" />
+            <span>Library</span>
+          </button>
+
+          <button
+            className={tab === 'search' ? 'active' : ''}
+            onClick={() => setTab('search')}
+            aria-current={tab === 'search' ? 'page' : undefined}
+          >
+            <AppIcon name="search" size={16} className="nav-icon-svg" />
+            <span>Discover</span>
+          </button>
+
+          <button
+            className={tab === 'spotify' ? 'active' : ''}
+            onClick={() => setTab('spotify')}
+            aria-current={tab === 'spotify' ? 'page' : undefined}
+          >
+            <AppIcon name="spotify" size={16} className="nav-icon-svg spotify-nav-icon" />
+            <span>Spotify</span>
+          </button>
+
+          <button
+            className={tab === 'downloads' ? 'active' : ''}
+            onClick={() => setTab('downloads')}
+            aria-current={tab === 'downloads' ? 'page' : undefined}
+          >
+            <AppIcon name="downloads" size={16} className="nav-icon-svg" />
+            <span>Downloads</span>
+            {activeCount > 0 && <span className="badge">{activeCount}</span>}
+          </button>
+
+          <button
+            className={tab === 'settings' ? 'active' : ''}
+            onClick={() => setTab('settings')}
+            aria-current={tab === 'settings' ? 'page' : undefined}
+          >
+            <AppIcon name="settings" size={16} className="nav-icon-svg" />
+            <span>Settings</span>
+          </button>
         </nav>
         <div className={`server-status ${serverOnline ? 'online' : 'offline'}`} title={serverOnline ? 'Download server connected' : 'Download server offline'}><span className="server-dot" /><span>{serverOnline ? 'Server online' : 'Server offline'}</span></div>
       </header>
 
       {activeDownload && tab !== 'downloads' && (
         <button className="download-strip" onClick={() => setTab('downloads')}>
-          <span className="strip-symbol">↓</span><span className="strip-label">Downloading <strong>{activeDownload.title}</strong>{activeDownload.progress > 0 && ` · ${activeDownload.progress}%`}{pendingCount > 0 && ` · ${pendingCount} more queued`}</span><span className="strip-open">View queue ↗</span><span className="strip-track"><span style={{ width: `${activeDownload.progress}%` }} /></span>
+          <span className="strip-symbol">
+            <AppIcon name="downloads" size={16} />
+          </span>
+          <span className="strip-label">Downloading <strong>{activeDownload.title}</strong>{activeDownload.progress > 0 && ` · ${activeDownload.progress}%`}{pendingCount > 0 && ` · ${pendingCount} more queued`}</span><span className="strip-open">
+            View queue <AppIcon name="external" size={14} />
+          </span><span className="strip-track"><span style={{ width: `${activeDownload.progress}%` }} /></span>
         </button>
       )}
 
       <main className="app-main">
-        <div className="page-heading"><div><div className="eyebrow">{copy.eyebrow}</div><h1>{copy.title}</h1><p>{copy.description}</p></div><div className="heading-orbit" aria-hidden="true"><span>♫</span></div></div>
+        <div className="page-heading"><div><div className="eyebrow">{copy.eyebrow}</div><h1>{copy.title}</h1><p>{copy.description}</p></div><div className="heading-orbit" aria-hidden="true">
+          <AppIcon name="music" size={30} />
+        </div></div>
         {playError && <div className="error" role="alert">{playError}</div>}
-        <section className={`tab-panel ${tab === 'library' ? 'is-active' : ''}`} hidden={tab !== 'library'} aria-hidden={tab !== 'library'}><LibraryPage onPlay={track => void startTrack(track)} onQueue={addToQueue} onPlayPlaylist={tracks => { if (!tracks.length) return; setQueue(tracks); void startTrack(tracks[0], false);}} /></section>
+        <section className={`tab-panel ${tab === 'library' ? 'is-active' : ''}`} hidden={tab !== 'library'} aria-hidden={tab !== 'library'}><LibraryPage onPlay={track => void startTrack(track)} onQueue={addToQueue} onPlayPlaylist={tracks => { if (!tracks.length) return; setQueue(tracks); void startTrack(tracks[0], false); }} /></section>
         <section className={`tab-panel ${tab === 'search' ? 'is-active' : ''}`} hidden={tab !== 'search'} aria-hidden={tab !== 'search'}><SearchPage state={search} setState={setSearch} /></section>
         <section className={`tab-panel ${tab === 'spotify' ? 'is-active' : ''}`} hidden={tab !== 'spotify'} aria-hidden={tab !== 'spotify'}><SpotifyImport /></section>
         <section className={`tab-panel ${tab === 'downloads' ? 'is-active' : ''}`} hidden={tab !== 'downloads'} aria-hidden={tab !== 'downloads'}><DownloadsPage /></section>

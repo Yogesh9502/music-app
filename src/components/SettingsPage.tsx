@@ -11,6 +11,7 @@ import {
   type FolderStatus,
 } from '../lib/folderStorage';
 import './settings-milestone-7.css';
+import { AppIcon } from './AppIcon';
 
 export function SettingsPage() {
   const [status, setStatus] = useState<FolderStatus | null>(null);
@@ -145,7 +146,7 @@ export function SettingsPage() {
     <div className="m7-settings-page">
       <section className="m7-settings-card">
         <div className="m7-card-heading"><span className="card-kicker">YOUR DEVICE · YOUR FILES</span><h2>Storage & folders</h2><p>Keep app-managed offline music, and optionally create ordinary audio files in a folder you choose.</p></div>
-        <div className="m7-storage-method"><span className="m7-method-icon">▣</span><div><strong>App-managed offline storage</strong><p>Always used for playback. Works without the internet and remains the source of truth for your library.</p></div><span className="m7-status-pill">Always on</span></div>
+        <div className="m7-storage-method"><span className="m7-method-icon"><AppIcon name="storage" size={22} /></span><div><strong>App-managed offline storage</strong><p>Always used for playback. Works without the internet and remains the source of truth for your library.</p></div><span className="m7-status-pill">Always on</span></div>
         <div className="m7-folder-status">
           <div><strong>Selected device folder</strong><p>{status?.selected ? status.directoryName : 'No external folder selected'}</p>
             {status?.selected && <small>Permission: {status.permission}</small>}
@@ -158,7 +159,7 @@ export function SettingsPage() {
           {status?.selected && status.permission !== 'granted' && <button className="btn-secondary" type="button" onClick={() => void reconnectFolder()} disabled={busy}>Reconnect folder</button>}
           {status?.selected && <button className="btn-secondary" type="button" onClick={() => void disconnectFolder()} disabled={busy}>Disconnect</button>}
         </div>
-        {status?.selected && status.permission === 'granted' && <button className="btn-secondary m7-sync-button" type="button" onClick={() => void syncExistingLibrary()} disabled={busy}>↻ Sync existing library and playlists</button>}
+        {status?.selected && status.permission === 'granted' && <button className="btn-secondary m7-sync-button" type="button" onClick={() => void syncExistingLibrary()} disabled={busy}><AppIcon name="refresh" size={15} /> Sync existing library and playlists</button>}
         {progress && <p className="m7-progress" aria-live="polite">{progress}</p>}
         {message && <p className="m7-success" role="status">{message}</p>}
         {error && <p className="m7-error" role="alert">{error}</p>}

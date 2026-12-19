@@ -10,6 +10,7 @@ import {
   type SavedPlaylist,
   type SavedPlaylistTrackStatus,
 } from '../lib/db';
+import { AppIcon } from './AppIcon';
 import { enqueueDownload, retryDownload, useDownloads } from '../lib/downloads';
 
 type Status =
@@ -244,7 +245,9 @@ export function SpotifyImport() {
   return (
     <div className="spotify-page">
       <section className="spotify-import-card">
-        <div className="spotify-card-icon" aria-hidden="true"><span>●</span><i>≋</i></div>
+        <div className="spotify-card-icon" aria-hidden="true">
+          <AppIcon name="spotify" size={34} />
+        </div>
         <div className="spotify-card-copy">
           <span className="card-kicker">PLAYLIST IMPORTER</span>
           <h2>Sync your Spotify playlist</h2>
@@ -317,8 +320,13 @@ export function SpotifyImport() {
               {batchRunning ? (
                 <button className="btn-secondary" onClick={cancelBatch}>Stop queueing</button>
               ) : (
-                <button className="btn-primary" onClick={() => void downloadAll()} disabled={retryableCount === 0}>
-                  <span>↓</span> {failedCount + downloadFailedCount ? 'Retry remaining' : 'Download all'}
+                <button
+                  className="btn-primary"
+                  onClick={() => void downloadAll()}
+                  disabled={retryableCount === 0}
+                >
+                  <AppIcon name="downloads" size={16} />
+                  {failedCount + downloadFailedCount ? 'Retry remaining' : 'Download all'}
                 </button>
               )}
             </div>

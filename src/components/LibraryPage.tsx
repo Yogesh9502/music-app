@@ -20,6 +20,7 @@ import {
   removeMirroredLibraryTrack,
   syncPlaylistFolder,
 } from '../lib/folderStorage';
+import { AppIcon } from './AppIcon';
 import '../library.css';
 import './library-milestone-6.css';
 
@@ -436,7 +437,7 @@ export function LibraryPage({
                         onClick={() => onPlayPlaylist(playlistTracks)}
                         disabled={!playlistTracks.length}
                       >
-                        ▶ Play all
+                        <AppIcon name="play" size={16} /> Play all
                       </button>
                       <button
                         type="button"
@@ -459,7 +460,7 @@ export function LibraryPage({
                         aria-label={`Delete ${playlist.name}`}
                         title="Delete playlist"
                       >
-                        ✕
+                        <AppIcon name="close" size={16} />
                       </button>
                     </div>
 
@@ -487,7 +488,7 @@ export function LibraryPage({
                               onClick={() => void removePlaylistTrack(playlist, track)}
                               aria-label={`Remove ${track.title} from ${playlist.name}`}
                             >
-                              ✕
+                              <AppIcon name="close" size={16} />
                             </button>
                           </div>
                         ))}
@@ -727,11 +728,19 @@ export function LibraryPage({
                 type="button"
                 className={`library-favorite-btn ${track.isFavorite ? 'is-favorite' : ''}`}
                 onClick={() => void toggleFavorite(track)}
-                aria-label={track.isFavorite ? `Remove ${track.title} from favorites` : `Add ${track.title} to favorites`}
+                aria-label={
+                  track.isFavorite
+                    ? `Remove ${track.title} from favorites`
+                    : `Add ${track.title} to favorites`
+                }
                 aria-pressed={track.isFavorite === true}
                 title={track.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
               >
-                {track.isFavorite ? '★' : '☆'}
+                <AppIcon
+                  name="star"
+                  size={16}
+                  fill={track.isFavorite ? 'currentColor' : 'none'}
+                />
               </button>
 
               <button

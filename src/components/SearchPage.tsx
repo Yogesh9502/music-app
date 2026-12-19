@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { getTrackBySourceId } from '../lib/db';
 import { getErrorMessage, searchSongs } from '../lib/api';
 import { enqueueDownload, useDownloads } from '../lib/downloads';
+import { AppIcon } from './AppIcon';
 
 interface Props {
   state: SearchState;
@@ -74,15 +75,15 @@ export function SearchPage({ state, setState }: Props) {
                 {Math.floor(result.duration / 60)}:{String(result.duration % 60).padStart(2, '0')}
               </div>
               {download?.status === 'done' || alreadySaved ? (
-                <span className="done-tag">✓ In library</span>
+                <span className="done-tag"><AppIcon name="check" size={14} /> In library</span>
               ) : download?.status === 'downloading' ? (
                 <span className="dl-progress">{download.progress}%</span>
               ) : download?.status === 'pending' ? (
                 <span className="pending-tag">Queued</span>
               ) : download?.status === 'error' ? (
-                <button onClick={() => void enqueueDownload(result)}>Retry</button>
+                <button onClick={() => void enqueueDownload(result)}><AppIcon name="refresh" size={16} /> Retry</button>
               ) : (
-                <button onClick={() => void enqueueDownload(result)}>Download</button>
+                <button onClick={() => void enqueueDownload(result)}><AppIcon name="downloads" size={16} /> Download</button>
               )}
             </div>
           );

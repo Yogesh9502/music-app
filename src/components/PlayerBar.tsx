@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
 import type { Track } from '../lib/db';
 import { extractColor } from '../lib/color';
+import { AppIcon } from './AppIcon';
 
 type RepeatMode = 'off' | 'one' | 'all';
 
@@ -136,7 +137,7 @@ export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShu
     <div className="player-dock">
       {showQueue && (
         <aside className="player-queue-panel" aria-label="Playback queue">
-          <div className="queue-heading"><div><strong>Up next</strong><span>{queue.length} {queue.length === 1 ? 'track' : 'tracks'}</span></div><button onClick={() => setShowQueue(false)} aria-label="Close queue">✕</button></div>
+          <div className="queue-heading"><div><strong>Up next</strong><span>{queue.length} {queue.length === 1 ? 'track' : 'tracks'}</span></div><button onClick={() => setShowQueue(false)} aria-label="Close queue"><AppIcon name="close" /></button></div>
           {queue.length === 0 ? <p className="queue-empty">Your queue is empty. Add tracks from your library.</p> : (
             <div className="queue-items">
               {queue.map((item, index) => (
@@ -165,11 +166,51 @@ export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShu
             {track.thumbnail && <img src={track.thumbnail} alt="" />}
             <div className="meta"><div className="title">{track.title}</div><div className="artist">{track.artist}</div></div>
             <div className="player-controls">
-              <button className={`minor-control ${shuffle ? 'control-active' : ''}`} onClick={onToggleShuffle} aria-label="Toggle shuffle" aria-pressed={shuffle} title="Shuffle">⤨</button>
-              <button className="minor-control" onClick={previous} aria-label="Previous track" title="Previous">|◀</button>
-              <button className="play-toggle" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? '⏸' : '▶'}</button>
-              <button className="minor-control" onClick={onNext} aria-label="Next track" title="Next">▶|</button>
-              <button className={`minor-control ${repeat !== 'off' ? 'control-active' : ''}`} onClick={onCycleRepeat} aria-label={`Repeat ${repeat}`} aria-pressed={repeat !== 'off'} title={`Repeat: ${repeat}`}>{repeat === 'one' ? '↻¹' : '↻'}</button>
+              <button
+                className={`minor-control ${shuffle ? 'control-active' : ''}`}
+                onClick={onToggleShuffle}
+                aria-label="Toggle shuffle"
+                aria-pressed={shuffle}
+                title="Shuffle"
+              >
+                <AppIcon name="shuffle" />
+              </button>
+
+              <button
+                className="minor-control"
+                onClick={previous}
+                aria-label="Previous track"
+                title="Previous"
+              >
+                <AppIcon name="previous" />
+              </button>
+
+              <button
+                className="play-toggle"
+                onClick={toggle}
+                aria-label={playing ? 'Pause' : 'Play'}
+              >
+                <AppIcon name={playing ? 'pause' : 'play'} size={20} />
+              </button>
+
+              <button
+                className="minor-control"
+                onClick={onNext}
+                aria-label="Next track"
+                title="Next"
+              >
+                <AppIcon name="next" />
+              </button>
+
+              <button
+                className={`minor-control ${repeat !== 'off' ? 'control-active' : ''}`}
+                onClick={onCycleRepeat}
+                aria-label={`Repeat ${repeat}`}
+                aria-pressed={repeat !== 'off'}
+                title={`Repeat: ${repeat}`}
+              >
+                <AppIcon name={repeat === 'one' ? 'repeatOne' : 'repeat'} />
+              </button>
             </div>
             <div className="seek-area">
               <div className="seek-bar" role="slider" aria-label="Playback position" aria-valuemin={0} aria-valuemax={Math.floor(duration)} aria-valuenow={Math.floor(currentTime)} tabIndex={0} onPointerDown={onSeekDown} onPointerMove={onSeekMove} onPointerUp={onSeekUp} onPointerCancel={onSeekUp} onKeyDown={event => {
@@ -181,11 +222,26 @@ export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShu
               </div>
               <div className="seek-time">{fmt(currentTime)} / {fmt(duration)}</div>
             </div>
-            <div className="volume-area"><span className="vol-icon">{volume === 0 ? '🔇' : '🔊'}</span><input type="range" min={0} max={1} step={0.01} value={volume} onChange={event => setVolume(Number(event.target.value))} className="vol-slider" aria-label="Volume" /></div>
-            <button className={`queue-toggle ${showQueue ? 'control-active' : ''}`} onClick={() => setShowQueue(value => !value)} aria-expanded={showQueue} aria-label="Show playback queue" title="Queue">☷<span>{queue.length}</span></button>
+            <div className="volume-area">
+              <span className="vol-icon">
+                <AppIcon name={volume === 0 ? 'volumeMuted' : 'volume'} />
+              </span>
+
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={volume}
+                onChange={event => setVolume(Number(event.target.value))}
+                className="vol-slider"
+                aria-label="Volume"
+              />
+            </div>
+            <button className={`queue-toggle ${showQueue ? 'control-active' : ''}`} onClick={() => setShowQueue(value => !value)} aria-expanded={showQueue} aria-label="Show playback queue" title="Queue"><AppIcon name="queue" /><span>{queue.length}</span></button>
           </>
         ) : (
-          <><div className="meta empty">Nothing playing</div><button className="queue-toggle" onClick={() => setShowQueue(value => !value)} aria-expanded={showQueue} aria-label="Show playback queue" title="Queue">☷<span>{queue.length}</span></button></>
+          <><div className="meta empty">Nothing playing</div><button className="queue-toggle" onClick={() => setShowQueue(value => !value)} aria-expanded={showQueue} aria-label="Show playback queue" title="Queue"><AppIcon name="queue" /><span>{queue.length}</span></button></>
         )}
       </div>
     </div>

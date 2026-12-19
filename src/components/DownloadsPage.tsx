@@ -8,6 +8,7 @@ import {
   useDownloads,
 } from '../lib/downloads';
 import { getAllTracks, type Track } from '../lib/db';
+import { AppIcon } from './AppIcon';
 import { getAudioStorageUsage, getStorageEstimate } from '../lib/storage';
 
 function formatBytes(bytes: number): string {
@@ -110,7 +111,9 @@ export function DownloadsPage() {
                     <span className="progress-text">{download.progress}%</span>
                   </>
                 )}
-                {download.status === 'done' && <span className="done-tag">✓ Done</span>}
+                {download.status === 'done' && <span className="done-tag">
+                  <AppIcon name="check" size={14} /> Done
+                </span>}
                 {download.status === 'error' && <span className="error-tag" title={download.error}>Failed</span>}
               </div>
 
@@ -125,7 +128,7 @@ export function DownloadsPage() {
                   <button onClick={() => retryDownload(download.id)}>Retry</button>
                 )}
                 {download.status !== 'done' && (
-                  <button className="del-btn" onClick={() => removeDownload(download.id)} title="Cancel download" aria-label={`Cancel ${download.title}`}>✕</button>
+                  <button className="del-btn" onClick={() => removeDownload(download.id)} title="Cancel download" aria-label={`Cancel ${download.title}`}><AppIcon name="close" size={16} /></button>
                 )}
               </div>
             </div>
@@ -155,7 +158,7 @@ export function DownloadsPage() {
                   <div className="artist">{track.artist}</div>
                 </div>
                 <div className="history-date">{formatDate(track.downloadedAt)}</div>
-                <span className="done-tag">✓ Saved</span>
+                <span className="done-tag"><AppIcon name="check" size={14} /> Saved</span>
               </div>
             ))}
           </div>
