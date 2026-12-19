@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { getTrackBySourceId } from '../lib/db';
 import { getErrorMessage, searchSongs } from '../lib/api';
 import { enqueueDownload, useDownloads } from '../lib/downloads';
+import { showToast } from '../lib/toast';
 import { AppIcon } from './AppIcon';
 
 interface Props {
@@ -56,11 +57,25 @@ export function SearchPage({ state, setState }: Props) {
       </form>
 
       {error && <div className="error" role="alert">{error}</div>}
+      {loading && (
+        <div className="skeleton-list" aria-busy="true" aria-label="Searching songs">
+          {[0, 1, 2, 3, 4].map(index => (
+            <div className="skeleton-row" key={index}>
+              <div className="skeleton-thumb shimmer" />
+              <div className="skeleton-meta">
+                <div className="skeleton-line shimmer" style={{ width: `${62 + (index % 3) * 11}%` }} />
+                <div className="skeleton-line short shimmer" style={{ width: `${34 + (index % 2) * 14}%` }} />
+              </div>
+              <div className="skeleton-pill shimmer" />
+            </div>
+          ))}
+        </div>
+      )}
       {!loading && !error && query.trim() && results.length === 0 && (
         <p className="empty">No results yet. Run a search to find songs.</p>
       )}
 
-      <div className="result-list">
+      {!loading && <div className="result-list">
         {results.map(result => {
           const download = statusOf(result.id);
           const alreadySaved = savedSourceIds.has(result.id);
@@ -75,20 +90,23 @@ export function SearchPage({ state, setState }: Props) {
                 {Math.floor(result.duration / 60)}:{String(result.duration % 60).padStart(2, '0')}
               </div>
               {download?.status === 'done' || alreadySaved ? (
-                <span className="done-tag"><AppIcon name="check" size={14} /> In library</span>
+                <span className="done-tag btn-morph-done"><AppIcon name="check" size={14} /> In library</span>
               ) : download?.status === 'downloading' ? (
-                <span className="dl-progress">{download.progress}%</span>
+                <span className="btn-morph-progress" style={{ '--p': `${download.progress}%` } as React.CSSProperties}>
+                  <span className="btn-morph-fill" />
+                  <span className="btn-morph-label">{download.progress}%</span>
+                </span>
               ) : download?.status === 'pending' ? (
-                <span className="pending-tag">Queued</span>
+                <span className="pending-tag"><AppIcon name="clock" size={13} /> Queued</span>
               ) : download?.status === 'error' ? (
-                <button onClick={() => void enqueueDownload(result)}><AppIcon name="refresh" size={16} /> Retry</button>
+                <button className="btn-secondary" onClick={() => { void enqueueDownload(result); showToast(`Retrying “${result.title}”`, 'info', 2000); }}><AppIcon name="refresh" size={15} /> Retry</button>
               ) : (
-                <button onClick={() => void enqueueDownload(result)}><AppIcon name="downloads" size={16} /> Download</button>
+                <button className="btn-primary" onClick={() => { void enqueueDownload(result); showToast(`Queued “${result.title}”`, 'success', 2200); }}><AppIcon name="downloads" size={15} /> Download</button>
               )}
             </div>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }

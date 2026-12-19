@@ -2591,3 +2591,33 @@ button:disabled {
     justify-content: flex-start;
   }
 }
+
+
+/* Downloads — consistent card spacing */
+.download-queue-section,
+.download-history-section {
+  padding: 20px;
+  min-width: 0;
+}
+
+.download-queue-section > .section-heading-row,
+.download-history-section > .section-heading-row {
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+/* Tablet and mobile */
+@media (max-width: 700px) {
+  .download-queue-section,
+  .download-history-section {
+    padding: 16px;
+  }
+}
+
+/* Small phones */
+@media (max-width: 380px) {
+  .download-queue-section,
+  .download-history-section {
+    padding: 13px;
+  }
+}

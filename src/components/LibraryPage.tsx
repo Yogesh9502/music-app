@@ -1,6 +1,6 @@
 
-import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react';
 import {
   addTrack,
   addTracksToCustomPlaylist,
@@ -21,6 +21,7 @@ import {
   syncPlaylistFolder,
 } from '../lib/folderStorage';
 import { AppIcon } from './AppIcon';
+import { showToast } from '../lib/toast';
 import '../library.css';
 import './library-milestone-6.css';
 
@@ -52,6 +53,12 @@ export function LibraryPage({
   // New: multi-select state for library tracks.
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedTrackIds, setSelectedTrackIds] = useState<string[]>([]);
+
+  // Delete collapse & swipe action states.
+  const [deletingIds, setDeletingIds] = useState<string[]>([]);
+  const [deletingPlaylistIds, setDeletingPlaylistIds] = useState<string[]>([]);
+  const [swipeState, setSwipeState] = useState<{ id: string; dx: number } | null>(null);
+  const swipeStartRef = useRef<{ id: string; x: number; y: number; active: boolean } | null>(null);
 
   async function refresh() {
     try {
@@ -187,6 +194,11 @@ export function LibraryPage({
         current.map(item => item.id === track.id ? updatedTrack : item),
       );
       setError(null);
+      showToast(
+        updatedTrack.isFavorite ? `Saved “${track.title}” to favorites` : `Removed from favorites`,
+        updatedTrack.isFavorite ? 'success' : 'info',
+        2000,
+      );
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not update this favorite.');
     }
@@ -315,6 +327,9 @@ export function LibraryPage({
       return;
     }
 
+    setDeletingPlaylistIds(current => [...current, playlist.id]);
+    await new Promise(resolve => window.setTimeout(resolve, 260));
+
     try {
       await deleteCustomPlaylist(playlist.id);
       await deletePlaylistFolder(playlist.id).catch(() => undefined);
@@ -323,12 +338,20 @@ export function LibraryPage({
       if (expandedPlaylistId === playlist.id) setExpandedPlaylistId(null);
 
       await refresh();
+      showToast(`Deleted playlist “${playlist.name}”`, 'info', 2400);
     } catch (removeError) {
+      setDeletingPlaylistIds(current => current.filter(id => id !== playlist.id));
       setError(removeError instanceof Error ? removeError.message : 'Could not delete this playlist.');
+    } finally {
+      setDeletingPlaylistIds(current => current.filter(id => id !== playlist.id));
     }
   }
 
   async function remove(track: Track) {
+    if (deletingIds.includes(track.id)) return;
+    setDeletingIds(current => [...current, track.id]);
+    await new Promise(resolve => window.setTimeout(resolve, 280));
+
     try {
       await deleteAudio(track.id).catch(() => undefined);
       await deleteTrack(track.id);
@@ -336,14 +359,62 @@ export function LibraryPage({
       await syncAllPlaylistFolders().catch(() => undefined);
       setSelectedTrackIds(current => current.filter(id => id !== track.id));
       await refresh();
+      showToast(`Removed “${track.title}”`, 'info', 2400);
     } catch (removeError) {
       setError(removeError instanceof Error ? removeError.message : 'Could not remove this track.');
+    } finally {
+      setDeletingIds(current => current.filter(id => id !== track.id));
     }
+  }
+
+  function handleSwipeDown(trackId: string, event: ReactPointerEvent<HTMLDivElement>) {
+    if (selectionMode || event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, input, label, select')) return;
+    swipeStartRef.current = { id: trackId, x: event.clientX, y: event.clientY, active: false };
+  }
+
+  function handleSwipeMove(trackId: string, event: ReactPointerEvent<HTMLDivElement>) {
+    const start = swipeStartRef.current;
+    if (!start || start.id !== trackId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!start.active) {
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+        swipeStartRef.current = null;
+        return;
+      }
+      if (Math.abs(dx) > 10) {
+        start.active = true;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } else {
+        return;
+      }
+    }
+    const clamped = Math.max(-108, Math.min(108, dx));
+    setSwipeState({ id: trackId, dx: clamped });
+  }
+
+  function handleSwipeUp(track: Track, event: ReactPointerEvent<HTMLDivElement>) {
+    const start = swipeStartRef.current;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (start && start.id === track.id && start.active && swipeState?.id === track.id) {
+      if (swipeState.dx > 72) {
+        onQueue(track);
+      } else if (swipeState.dx < -72) {
+        void remove(track);
+      }
+    }
+    swipeStartRef.current = null;
+    setSwipeState(null);
   }
 
   const favoriteCount = tracks.filter(track => track.isFavorite === true).length;
   const recentCount = tracks.filter(track => Boolean(track.lastPlayedAt)).length;
   const mostPlayedCount = tracks.filter(track => (track.playCount ?? 0) > 0).length;
+  const totalPlays = tracks.reduce((sum, track) => sum + (track.playCount ?? 0), 0);
   const trackById = useMemo(
     () => new Map(tracks.map(track => [track.id, track])),
     [tracks],
@@ -352,6 +423,25 @@ export function LibraryPage({
   return (
     <div className="library-page">
       {error && <div className="error" role="alert">{error}</div>}
+
+      <div className="library-stats-grid" aria-label="Library overview">
+        <div className="library-stat-card">
+          <span className="library-stat-label">Offline Tracks</span>
+          <strong className="library-stat-value">{tracks.length}</strong>
+        </div>
+        <div className="library-stat-card">
+          <span className="library-stat-label">Playlists</span>
+          <strong className="library-stat-value">{playlists.length}</strong>
+        </div>
+        <div className="library-stat-card">
+          <span className="library-stat-label">Favorites</span>
+          <strong className="library-stat-value">{favoriteCount}</strong>
+        </div>
+        <div className="library-stat-card">
+          <span className="library-stat-label">Total Plays</span>
+          <strong className="library-stat-value">{totalPlays}</strong>
+        </div>
+      </div>
 
       <section className="m6-playlists-panel">
         <div className="section-heading-row">
@@ -374,7 +464,8 @@ export function LibraryPage({
             maxLength={60}
           />
           <button type="submit" className="btn-primary" disabled={!newPlaylistName.trim()}>
-            ＋ {selectionMode && selectedTrackIds.length > 0
+            <AppIcon name="plus" size={16} />
+            {selectionMode && selectedTrackIds.length > 0
               ? `Create playlist · ${selectedTrackIds.length} selected`
               : 'Create playlist'}
           </button>
@@ -420,10 +511,12 @@ export function LibraryPage({
 
                 const expanded = expandedPlaylistId === playlist.id;
 
+                const isDeletingPlaylist = deletingPlaylistIds.includes(playlist.id);
+
                 return (
-                  <article className="m6-playlist-card" key={playlist.id}>
+                  <article className={`m6-playlist-card ${isDeletingPlaylist ? 'is-collapsing' : ''}`} key={playlist.id}>
                     <div className="m6-playlist-card-top">
-                      <span className="m6-playlist-icon" aria-hidden="true">♫</span>
+                      <span className="m6-playlist-icon" aria-hidden="true"><AppIcon name="music" size={20} /></span>
                       <div className="m6-playlist-card-meta">
                         <strong>{playlist.name}</strong>
                         <span>{playlistTracks.length} tracks</span>
@@ -511,7 +604,7 @@ export function LibraryPage({
       <div className="library-toolbar">
         <label className="library-search">
           <span className="library-visually-hidden">Search your library</span>
-          <span className="library-search-icon" aria-hidden="true">⌕</span>
+          <span className="library-search-icon" aria-hidden="true"><AppIcon name="search" size={16} /></span>
           <input
             type="search"
             value={query}
@@ -684,12 +777,26 @@ export function LibraryPage({
       <div className="track-list">
         {visibleTracks.map(track => {
           const selected = selectedTrackIds.includes(track.id);
+          const isDeleting = deletingIds.includes(track.id);
+          const dx = swipeState?.id === track.id ? swipeState.dx : 0;
 
           return (
             <div
               key={track.id}
-              className={`track-row ${selected ? 'is-selected' : ''}`}
+              className={`track-swipe-shell ${isDeleting ? 'is-collapsing' : ''} ${dx > 20 ? 'reveal-queue' : dx < -20 ? 'reveal-delete' : ''}`}
             >
+              <div className="track-swipe-bg" aria-hidden="true">
+                <span className="swipe-action-queue"><AppIcon name="plus" size={16} /> Queue</span>
+                <span className="swipe-action-delete">Delete <AppIcon name="trash" size={15} /></span>
+              </div>
+              <div
+                className={`track-row ${selected ? 'is-selected' : ''} ${dx !== 0 ? 'is-swiping' : ''}`}
+                style={dx !== 0 ? { transform: `translate3d(${dx}px, 0, 0)` } : undefined}
+                onPointerDown={event => handleSwipeDown(track.id, event)}
+                onPointerMove={event => handleSwipeMove(track.id, event)}
+                onPointerUp={event => handleSwipeUp(track, event)}
+                onPointerCancel={event => handleSwipeUp(track, event)}
+              >
               {selectionMode && (
                 <label className="library-track-select" aria-label={`Select ${track.title}`}>
                   <input
@@ -749,7 +856,7 @@ export function LibraryPage({
                 onClick={() => onPlay(track)}
                 aria-label={`Play ${track.title}`}
               >
-                ▶
+                <AppIcon name="play" size={15} fill="currentColor" />
               </button>
 
               <button
@@ -759,7 +866,7 @@ export function LibraryPage({
                 aria-label={`Add ${track.title} to queue`}
                 title="Add to queue"
               >
-                ＋
+                <AppIcon name="plus" size={16} />
               </button>
 
               <button
@@ -769,8 +876,9 @@ export function LibraryPage({
                 title="Remove"
                 aria-label={`Remove ${track.title}`}
               >
-                ✕
+                <AppIcon name="trash" size={15} />
               </button>
+              </div>
             </div>
           );
         })}

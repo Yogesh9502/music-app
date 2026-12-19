@@ -1,4 +1,5 @@
 import {
+  ArrowUpRight,
   AudioWaveform,
   Check,
   Clock,
@@ -10,6 +11,7 @@ import {
   ListMusic,
   Music,
   Pause,
+  Pencil,
   Play,
   Plus,
   RefreshCw,
@@ -21,6 +23,7 @@ import {
   SkipBack,
   SkipForward,
   Star,
+  Trash2,
   Volume2,
   VolumeX,
   X,
@@ -35,6 +38,7 @@ const icons = {
   downloads: Download,
   settings: Settings,
   external: ExternalLink,
+  arrowUpRight: ArrowUpRight,
   music: Music,
   plus: Plus,
   play: Play,
@@ -53,6 +57,8 @@ const icons = {
   refresh: RefreshCw,
   storage: Database,
   clock: Clock,
+  trash: Trash2,
+  edit: Pencil,
 } satisfies Record<string, LucideIcon>;
 
 export type AppIconName = keyof typeof icons;

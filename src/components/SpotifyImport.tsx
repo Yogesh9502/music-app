@@ -12,6 +12,7 @@ import {
 } from '../lib/db';
 import { AppIcon } from './AppIcon';
 import { enqueueDownload, retryDownload, useDownloads } from '../lib/downloads';
+import { showToast } from '../lib/toast';
 
 type Status =
   | { state: 'pending' }
@@ -128,6 +129,7 @@ export function SpotifyImport() {
         setTracks(playlistTracks);
         setPlaylistName(name);
         setPlaylistId(id);
+        showToast(`Loaded ${playlistTracks.length} tracks from Spotify`, 'success', 2600);
       }
     } catch (resolveError) {
       if (mountedRef.current) setError(getErrorMessage(resolveError, 'Failed to load playlist.'));
@@ -255,7 +257,7 @@ export function SpotifyImport() {
         </div>
         <form onSubmit={handleResolve} className="spotify-form">
           <label className="sr-only" htmlFor="spotify-playlist-url">Spotify playlist URL</label>
-          <span className="input-link-icon">↗</span>
+          <span className="input-link-icon"><AppIcon name="arrowUpRight" size={16} /></span>
           <input
             id="spotify-playlist-url"
             value={url}
@@ -272,6 +274,23 @@ export function SpotifyImport() {
 
       {error && <div className="error" role="alert">{error}</div>}
 
+      {resolving && (
+        <section className="spotify-results" aria-busy="true" aria-label="Loading Spotify playlist">
+          <div className="skeleton-list">
+            {[0, 1, 2, 3].map(index => (
+              <div className="skeleton-row" key={index}>
+                <div className="skeleton-thumb shimmer" />
+                <div className="skeleton-meta">
+                  <div className="skeleton-line shimmer" style={{ width: `${58 + (index % 3) * 12}%` }} />
+                  <div className="skeleton-line short shimmer" style={{ width: `${32 + (index % 2) * 16}%` }} />
+                </div>
+                <div className="skeleton-pill shimmer" />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {savedPlaylists.length > 0 && (
         <section className="saved-playlists-section">
           <div className="section-heading-row">
@@ -284,13 +303,13 @@ export function SpotifyImport() {
           <div className="saved-playlists-list">
             {savedPlaylists.map(playlist => (
               <div className="saved-playlist-row" key={playlist.id}>
-                <div className="saved-playlist-art" aria-hidden="true">♫</div>
+                <div className="saved-playlist-art" aria-hidden="true"><AppIcon name="music" size={18} /></div>
                 <div className="meta">
                   <div className="title">{playlist.name}</div>
                   <div className="artist">{playlist.tracks.length} tracks · Saved {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(playlist.savedAt)}</div>
                 </div>
                 <button className="btn-secondary" onClick={() => openSavedPlaylist(playlist)}>Open</button>
-                <button className="del-btn" onClick={() => void removeSavedPlaylist(playlist.id)} aria-label={`Remove ${playlist.name}`} title="Remove saved playlist">✕</button>
+                <button className="del-btn" onClick={() => void removeSavedPlaylist(playlist.id)} aria-label={`Remove ${playlist.name}`} title="Remove saved playlist"><AppIcon name="trash" size={15} /></button>
               </div>
             ))}
           </div>
@@ -338,7 +357,7 @@ export function SpotifyImport() {
               return (
                 <div key={`${track.title}-${track.artist}-${index}`} className={`spotify-row status-${status.state}`}>
                   <div className="spotify-track-number">{String(index + 1).padStart(2, '0')}</div>
-                  <div className="spotify-track-art" aria-hidden="true">♫</div>
+                  <div className="spotify-track-art" aria-hidden="true"><AppIcon name="music" size={15} /></div>
                   <div className="meta spotify-track-meta">
                     <div className="title">{track.title}</div>
                     <div className="artist">{track.artist}</div>
@@ -348,20 +367,25 @@ export function SpotifyImport() {
 
                   <div className="row-status">
                     {(status.state === 'pending') && (
-                      <button className="btn-secondary spotify-download-btn" onClick={() => void downloadOne(index)}>Download <span>↓</span></button>
+                      <button className="btn-secondary spotify-download-btn" onClick={() => void downloadOne(index)}>Download <AppIcon name="downloads" size={14} /></button>
                     )}
                     {status.state === 'searching' && <span className="pending-tag"><span className="mini-spinner" /> Matching</span>}
-                    {status.state === 'done' && <span className="done-tag">✓ Downloaded</span>}
+                    {status.state === 'done' && <span className="done-tag"><AppIcon name="check" size={14} /> Downloaded</span>}
                     {status.state === 'queued' && (() => {
                       const queueItem = downloads.find(item => item.sourceId === status.sourceId);
-                      if (queueItem?.status === 'done') return <span className="done-tag">✓ Downloaded</span>;
-                      if (queueItem?.status === 'downloading') return <span className="dl-progress">↓ {queueItem.progress}%</span>;
+                      if (queueItem?.status === 'done') return <span className="done-tag"><AppIcon name="check" size={14} /> Downloaded</span>;
+                      if (queueItem?.status === 'downloading') return (
+                        <span className="btn-morph-progress" style={{ '--p': `${queueItem.progress}%` } as React.CSSProperties}>
+                          <span className="btn-morph-fill" />
+                          <span className="btn-morph-label">{queueItem.progress}%</span>
+                        </span>
+                      );
                       if (queueItem?.status === 'paused') return <span className="paused-tag">Paused</span>;
-                      if (queueItem?.status === 'error') return <button className="btn-secondary spotify-download-btn" onClick={() => retryDownload(queueItem.id)}>Retry ↻</button>;
-                      return <span className="pending-tag">◷ Queued</span>;
+                      if (queueItem?.status === 'error') return <button className="btn-secondary spotify-download-btn" onClick={() => retryDownload(queueItem.id)}>Retry <AppIcon name="refresh" size={13} /></button>;
+                      return <span className="pending-tag"><AppIcon name="clock" size={13} /> Queued</span>;
                     })()}
                     {status.state === 'error' && (
-                      <button className="btn-secondary spotify-download-btn" onClick={() => void downloadOne(index)}>Retry ↻</button>
+                      <button className="btn-secondary spotify-download-btn" onClick={() => void downloadOne(index)}>Retry <AppIcon name="refresh" size={13} /></button>
                     )}
                   </div>
                 </div>

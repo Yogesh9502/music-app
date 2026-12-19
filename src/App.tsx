@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { SearchPage } from './components/SearchPage';
 import { LibraryPage } from './components/LibraryPage';
 import { DownloadsPage } from './components/DownloadsPage';
@@ -11,6 +12,8 @@ import { loadAudioURL } from './lib/storage';
 import { checkServer, getErrorMessage, type SearchState } from './lib/api';
 import { initializeDownloads, useDownloads } from './lib/downloads';
 import { AppIcon } from './components/AppIcon';
+import { ToastStack } from './components/ToastStack';
+import { showToast } from './lib/toast';
 import './styles.css';
 
 type Tab = 'library' | 'search' | 'spotify' | 'downloads' | 'settings';
@@ -59,6 +62,10 @@ export default function App() {
   const [serverOnline, setServerOnline] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
   const [search, setSearch] = useState<SearchState>({ query: '', results: [], loading: false, error: null });
+  const [ambientColor, setAmbientColor] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const navRef = useRef<HTMLElement | null>(null);
+  const [pillStyle, setPillStyle] = useState<CSSProperties>({ opacity: 0 });
 
   const downloads = useDownloads();
   const activeDownload = downloads.find(download => download.status === 'downloading');
@@ -141,8 +148,36 @@ export default function App() {
     }
   }
 
+  useLayoutEffect(() => {
+    const updatePill = () => {
+      const nav = navRef.current;
+      if (!nav) return;
+      const activeBtn = nav.querySelector<HTMLButtonElement>('button.active');
+      if (!activeBtn) {
+        setPillStyle({ opacity: 0 });
+        return;
+      }
+      setPillStyle({
+        opacity: 1,
+        width: `${activeBtn.offsetWidth}px`,
+        height: `${activeBtn.offsetHeight}px`,
+        transform: `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`,
+      });
+    };
+    updatePill();
+    window.addEventListener('resize', updatePill);
+    return () => window.removeEventListener('resize', updatePill);
+  }, [tab, activeCount]);
+
   function addToQueue(track: Track) {
-    setQueue(existing => existing.some(item => item.id === track.id) ? existing : [...existing, track]);
+    setQueue(existing => {
+      if (existing.some(item => item.id === track.id)) {
+        showToast(`“${track.title}” is already in queue`, 'info', 2000);
+        return existing;
+      }
+      showToast(`Added “${track.title}” to queue`, 'success', 2200);
+      return [...existing, track];
+    });
   }
 
   async function playNext(ended = false) {
@@ -181,8 +216,17 @@ export default function App() {
     setQueue(existing => existing.filter(track => track.id !== id));
   }
 
+  const shellStyle = ambientColor
+    ? ({ '--ambient-color': ambientColor } as CSSProperties)
+    : undefined;
+
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={shellStyle}>
+      <div className="ambient-backdrop" aria-hidden="true">
+        <div className="ambient-orb ambient-orb-1" />
+        <div className="ambient-orb ambient-orb-2" />
+        <div className="ambient-grid" />
+      </div>
       <header className="app-header">
         <div className="brand-lockup">
           <div className="brand-mark" aria-hidden="true">
@@ -194,7 +238,8 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="main-nav" aria-label="Main navigation">
+        <nav ref={navRef} className="main-nav" aria-label="Main navigation">
+          <span className="nav-pill-indicator" style={pillStyle} aria-hidden="true" />
           <button
             className={tab === 'library' ? 'active' : ''}
             onClick={() => setTab('library')}
@@ -256,8 +301,14 @@ export default function App() {
       )}
 
       <main className="app-main">
-        <div className="page-heading"><div><div className="eyebrow">{copy.eyebrow}</div><h1>{copy.title}</h1><p>{copy.description}</p></div><div className="heading-orbit" aria-hidden="true">
-          <AppIcon name="music" size={30} />
+        <div className="page-heading"><div><div className="eyebrow">{copy.eyebrow}</div><h1>{copy.title}</h1><p>{copy.description}</p></div><div className={`heading-orbit ${isPlaying ? 'is-playing' : ''}`} aria-hidden="true">
+          {isPlaying ? (
+            <div className="eq-bars is-playing">
+              <span /><span /><span /><span />
+            </div>
+          ) : (
+            <AppIcon name="music" size={28} />
+          )}
         </div></div>
         {playError && <div className="error" role="alert">{playError}</div>}
         <section className={`tab-panel ${tab === 'library' ? 'is-active' : ''}`} hidden={tab !== 'library'} aria-hidden={tab !== 'library'}><LibraryPage onPlay={track => void startTrack(track)} onQueue={addToQueue} onPlayPlaylist={tracks => { if (!tracks.length) return; setQueue(tracks); void startTrack(tracks[0], false); }} /></section>
@@ -267,6 +318,7 @@ export default function App() {
         <section className={`tab-panel ${tab === 'settings' ? 'is-active' : ''}`} hidden={tab !== 'settings'} aria-hidden={tab !== 'settings'}><SettingsPage /></section>
       </main>
 
+      <ToastStack />
       <PlayerBar
         track={current}
         audioUrl={audioUrl}
@@ -283,6 +335,8 @@ export default function App() {
         onResume={() => {
           if (current) void startTrack(current, false);
         }}
+        onAccentChange={setAmbientColor}
+        onPlayingChange={setIsPlaying}
       />
     </div>
   );

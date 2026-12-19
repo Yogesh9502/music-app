@@ -27,9 +27,11 @@ interface Props {
   onPlayQueue: (track: Track) => void;
   onRemoveQueue: (id: string) => void;
   onResume: () => void;
+  onAccentChange?: (color: string | null) => void;
+  onPlayingChange?: (playing: boolean) => void;
 }
 
-export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShuffle, onCycleRepeat, onNext, onPrevious, onEnded, onPlayQueue, onRemoveQueue, onResume }: Props) {
+export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShuffle, onCycleRepeat, onNext, onPrevious, onEnded, onPlayQueue, onRemoveQueue, onResume, onAccentChange, onPlayingChange }: Props) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -81,6 +83,37 @@ export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShu
   const accent = track?.thumbnail && accentData?.thumbnail === track.thumbnail
     ? accentData.color
     : null;
+
+  useEffect(() => {
+    onAccentChange?.(accent);
+  }, [accent, onAccentChange]);
+
+  useEffect(() => {
+    onPlayingChange?.(playing);
+  }, [playing, onPlayingChange]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      if (event.code === 'Space' && track) {
+        event.preventDefault();
+        const audio = audioRef.current;
+        if (!audio) return;
+        if (!audio.getAttribute('src')) {
+          onResume();
+          return;
+        }
+        if (audio.paused) audio.play().catch(() => setPlaying(false));
+        else audio.pause();
+      } else if (event.key.toLowerCase() === 'm' && track) {
+        setVolume(current => current === 0 ? 1 : 0);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [track, onResume]);
 
   function toggle() {
     const audio = audioRef.current;
@@ -144,7 +177,7 @@ export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShu
                 <div className={`queue-item ${item.id === track?.id ? 'is-current' : ''}`} key={item.id}>
                   {item.thumbnail && <img src={item.thumbnail} alt="" />}
                   <button className="queue-track-meta" onClick={() => onPlayQueue(item)}><strong>{item.title}</strong><span>{item.artist}{item.id === track?.id ? ' · Playing' : ''}</span></button>
-                  <button className="queue-remove" onClick={() => onRemoveQueue(item.id)} aria-label={`Remove ${item.title} from queue`}>✕</button>
+                  <button className="queue-remove" onClick={() => onRemoveQueue(item.id)} aria-label={`Remove ${item.title} from queue`}><AppIcon name="close" size={14} /></button>
                   <span className="queue-index">{index + 1}</span>
                 </div>
               ))}
@@ -152,7 +185,7 @@ export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShu
           )}
         </aside>
       )}
-      <div className="player-bar" style={playerStyle}>
+      <div className={`player-bar ${playing ? 'is-playing' : ''}`} style={playerStyle}>
         <audio
           ref={audioRef}
           onTimeUpdate={event => { if (!seekingRef.current) setCurrentTime(event.currentTarget.currentTime); }}
@@ -164,7 +197,13 @@ export function PlayerBar({ track, audioUrl, queue, shuffle, repeat, onToggleShu
         {track ? (
           <>
             {track.thumbnail && <img src={track.thumbnail} alt="" />}
-            <div className="meta"><div className="title">{track.title}</div><div className="artist">{track.artist}</div></div>
+            <div className="meta">
+              <div className="title">{track.title}</div>
+              <div className="artist">{track.artist}</div>
+            </div>
+            <div className={`eq-bars player-eq ${playing ? 'is-playing' : ''}`} aria-hidden="true">
+              <span /><span /><span /><span />
+            </div>
             <div className="player-controls">
               <button
                 className={`minor-control ${shuffle ? 'control-active' : ''}`}

@@ -8,14 +8,14 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Offline Music',
-        short_name: 'Music',
-        description: 'Your personal offline music library.',
+        name: 'OfflineWave',
+        short_name: 'OfflineWave',
+        description: 'Your personal offline music studio with Spotify playlist sync.',
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#0e0e12',
-        theme_color: '#0e0e12',
+        background_color: '#06070b',
+        theme_color: '#06070b',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
